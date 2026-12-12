@@ -37,9 +37,20 @@
       box('Chi tiết giấy tờ', details([['Loại giấy tờ',c.type === 'can_cuoc' ? 'Căn cước' : 'Căn cước công dân'],['Trạng thái',state.label],['Ngày cấp',date(c.issuedOn)],['Ngày hết hạn',date(c.expiresOn)],['Nơi cấp',c.issuer,true],['Quê quán theo giấy tờ',c.hometown,true]])) +
       box('Thông tin theo lần cấp', '<p class="citizen-note">Nội dung trên thẻ được giữ theo lần cấp. Thông tin cư trú hiện tại được tra cứu riêng.</p><a href="#/profile/residence" class="btn secondary small">Xem thông tin cư trú →</a>');
   }
+  // BR-06: remind the citizen 15 days before the temporary residence ends.
+  function temporaryReminder(r) {
+    const until = r.temporaryRegistration?.until;
+    if (!until) return '';
+    const now = new Date(), today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    const left = Math.round((Date.parse(until + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 864e5);
+    if (left > 15) return '';
+    const day = until.split('-').reverse().join('/');
+    const message = left < 0 ? `Tạm trú của bạn đã hết hạn ngày ${day}.` : left === 0 ? `Tạm trú của bạn hết hạn hôm nay (${day}).` : `Tạm trú của bạn sẽ hết hạn ngày ${day} (còn ${left} ngày).`;
+    return `<div class="due-summary temporary-reminder" role="status"><strong>${esc(message)}</strong> Hãy gửi yêu cầu "Gia hạn tạm trú" trong mục Hồ sơ yêu cầu. <a href="#/profile/requests">Gửi yêu cầu gia hạn →</a></div>`;
+  }
   function residence(r) {
     const address = [r.address,r.provinceName||'Chưa cập nhật tỉnh/thành'].filter(Boolean).join(', ');
-    return `<div class="citizen-residence-grid">${box('Nơi thường trú',`<p class="citizen-address">${text(address)}</p>`)}${box('Nơi tạm trú',`<p class="citizen-address">${text(r.temporaryAddress?[r.temporaryAddress,r.temporaryProvinceName||'Chưa cập nhật tỉnh/thành'].join(', '):'')}</p>`)}</div>` +
+    return temporaryReminder(r) + `<div class="citizen-residence-grid">${box('Nơi thường trú',`<p class="citizen-address">${text(address)}</p>`)}${box('Nơi tạm trú',`<p class="citizen-address">${text(r.temporaryAddress?[r.temporaryAddress,r.temporaryProvinceName||'Chưa cập nhật tỉnh/thành'].join(', '):'')}</p>`)}</div>` +
       box('Nơi ở hiện tại',details([['Địa chỉ',r.currentAddress?[r.currentAddress,r.currentProvinceName||'Chưa cập nhật tỉnh/thành'].join(', '):address,true],['Cập nhật gần nhất',r.updatedAt ? new Date(r.updatedAt).toLocaleDateString('vi-VN') : '',true]])) +
       box('Hộ gia đình',details([['Mã hộ',r.householdCode],['Chủ hộ',r.householdHead],['Quan hệ với chủ hộ',({chu_ho:'Chủ hộ',vo_chong:'Vợ / chồng',con:'Con',cha_me:'Cha / mẹ',khac:'Khác'})[r.householdRelation]||r.householdRelation],['Đơn vị quản lý',r.ward]])) +
       '<div class="citizen-guidance"><strong>Lịch sử cư trú</strong><p>Lịch sử chuyển hộ và thay đổi nơi cư trú sẽ được hiển thị sau khi các nghiệp vụ tương ứng được ghi nhận.</p></div>';
