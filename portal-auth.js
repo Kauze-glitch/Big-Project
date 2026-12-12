@@ -21,11 +21,15 @@
           if (error || !data?.user) return {allowed:false,userId:null};
           const result = await db.from('sections').select('owner_id').in('slug', ['phan1', 'phan2', 'phan3']).eq('owner_id', data.user.id).abortSignal(controller.signal);
           if (result.error) throw result.error;
-          return {allowed:!!result.data?.some(row => row.owner_id === data.user.id),userId:data.user.id};
+          const allowed = !!result.data?.some(row => row.owner_id === data.user.id);
+          // PCN 3.1: an account with a verified TOTP factor needs the second step first.
+          let mfa = false;
+          if (allowed && db.auth.mfa) { const level = await db.auth.mfa.getAuthenticatorAssuranceLevel(); mfa = level.data?.nextLevel === 'aal2' && level.data?.currentLevel !== 'aal2'; }
+          return {allowed:allowed && !mfa,mfa,userId:data.user.id};
         })(),
         new Promise((_, reject) => { timeout = setTimeout(() => { controller.abort(); reject(new Error('timeout')); }, 10000); })
       ]);
-      if (current === revision) { verifiedUser = result.allowed ? result.userId : null; publish(result.allowed, 'ready'); }
+      if (current === revision) { verifiedUser = result.allowed ? result.userId : null; publish(result.allowed, result.mfa ? 'mfa' : 'ready'); }
     } catch (_) {
       if (current === revision) { verifiedUser = null; publish(false, 'unavailable'); }
     } finally { clearTimeout(timeout); }

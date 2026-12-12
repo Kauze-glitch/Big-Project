@@ -101,3 +101,13 @@ dialog{overscroll-behavior:contain}.field,summary{scroll-margin-block:20px}
 .due-badge.due-over,.due-badge.due-late{background:#fbe4df;color:#8a2a17}
 .due-badge.due-paused{background:#eceef2;color:#4b5262}
 .due-summary{margin:0 0 14px;padding:12px 16px;border-radius:10px;background:#fbe4df;color:#6f2213;font-size:15px}
+/* Report phase 3: tách hộ, xác thực 2 bước */
+.split-members{border:1px solid var(--line,#d8dee8);border-radius:10px;padding:.75rem 1rem;margin:0 0 1rem;display:grid;gap:.6rem}
+.split-members legend{font-weight:600;padding:0 .3rem}
+.split-member{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem}
+.split-member label{display:flex;align-items:center;gap:.5rem;min-height:44px}
+.split-member input[type=checkbox]{width:20px;height:20px}
+.split-member select{min-height:40px;max-width:12rem}
+.mfa-steps{padding-left:1.25rem;line-height:1.6}
+.mfa-secret{word-break:break-all;font-size:.95em}
+.mfa-qr{display:block;background:#fff;border:1px solid var(--line,#d8dee8);border-radius:8px;padding:6px;margin:.5rem 0 1rem}
