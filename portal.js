@@ -72,7 +72,7 @@
    if(['/admin','/requests','/imports','/households','/residences','/documents','/statistics','/settings','/lookup'].includes(route)){
     if(!isMember()){renderedScope=null;memberAccess();return;}
     loading(token,scope);await R.loadMember();if(token!==renderId)return;
-    if(route==='/admin')admin();else if(route==='/requests')requestsPage();else if(route==='/imports')await importsPage(token);else if(route==='/settings')await window.PortalSecurity.settings({workspace,render,toast,isCurrent:()=>token===renderId});else if(route==='/lookup')await window.PortalSecurity.lookup({workspace,isCurrent:()=>token===renderId});else if(route==='/statistics')await window.PortalStatistics.page({workspace,isCurrent:()=>token===renderId});else await window.PortalOperations.page(route,{workspace,render,toast,isCurrent:()=>token===renderId});
+    if(route==='/admin')admin();else if(route==='/requests')requestsPage();else if(route==='/imports')await importsPage(token);else if(route==='/settings')await window.PortalSecurity.settings({workspace,render,toast,isCurrent:()=>token===renderId});else if(route==='/lookup')await window.PortalSecurity.lookup({workspace,isCurrent:()=>token===renderId});else if(route==='/statistics')await window.PortalStatistics.page({workspace,isCurrent:()=>token===renderId,notify:toast});else await window.PortalOperations.page(route,{workspace,render,toast,isCurrent:()=>token===renderId});
     if(token!==renderId)return;window.PortalSecurity?.applyPermissions(root,route.slice(1));
    }else if(route==='/profile'||route.startsWith('/profile/')){loading(token,scope);await profile(route.split('/')[2]||'personal',token);}
    else login();
