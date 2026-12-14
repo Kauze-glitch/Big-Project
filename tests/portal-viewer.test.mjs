@@ -55,3 +55,16 @@ test('Every write function open to signed-in users checks a capability or is on 
   const unexpected = rows.filter(n => !reviewed.has(n));
   assert.deepEqual(unexpected, [], 'new member write paths must check a capability so viewers stay read-only');
 });
+
+test('A lecturer on the roster with the admin role is a full member without owning a section', async () => {
+  const lecturer = '99999999-9999-4999-8999-999999999999';
+  await db.query("insert into auth.users(id,email,raw_user_meta_data) values($1,'lecturer@example.invalid','{}')", [lecturer]);
+  await db.query("insert into cd_thanh_vien_du_an(auth_user_id,ten_hien_thi,vai_tro_nhom,quyen_he_thong,trang_thai,business_role) values($1,'Giảng viên','Giảng viên','giang_vien','hoat_dong','admin')", [lecturer]);
+  const p = (await asUser(db, lecturer, null, t => t.query('select cd_member_permissions() d'))).rows[0].d;
+  assert.equal(p.role, 'admin');
+  assert.ok(p.capabilities.includes('records.write') && p.capabilities.includes('roles.manage'));
+  const saved = (await asUser(db, lecturer, null, t => t.query('select cd_save_record($1,null) d', [JSON.stringify(record({ cccd: '000000000903', phone: '0000000903' }))]))).rows[0].d;
+  assert.ok(saved.id);
+  await db.query("update cd_thanh_vien_du_an set vai_tro_nhom='Thành viên' where auth_user_id=$1", [lecturer]);
+  assert.equal((await asUser(db, lecturer, null, t => t.query('select cd_is_member() d'))).rows[0].d, false, 'other roster rows still need a report section');
+});
