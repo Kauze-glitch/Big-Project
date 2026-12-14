@@ -3,13 +3,14 @@ const authSource=fs.readFileSync('portal-auth.js','utf8'), uiSource=fs.readFileS
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 function setup(userId, opts={}) {
  const events=new EventTarget(); let callback, resolveRows; const rows=opts.defer?new Promise(resolve=>resolveRows=resolve):null;
+ const currentUser=()=>userId;
  const client={auth:{getUser:async()=>({data:{user:userId?{id:userId}:null},error:opts.authError}),onAuthStateChange:fn=>callback=fn},from:table=>{
   assert.equal(table,'sections');let owner,slugs;
   const q={select:()=>q,in:(key,values)=>{slugs=values;return q;},eq:(key,value)=>{owner=value;return q;},abortSignal:async()=>{
    if(rows)return rows; if(opts.failure)throw Error('offline');
    return {data:['one','two','three'].map((id,i)=>({owner_id:id,slug:'phan'+(i+1)})).filter(r=>r.owner_id===owner&&slugs.includes(r.slug)),error:null};
   }};return q;
- }};
+ },rpc:async name=>{assert.equal(name,'cd_is_member');if(opts.failure)return {data:null,error:Error('offline')};return {data:(opts.roster||[]).includes(currentUser()),error:null};}};
  const window={supabase:opts.noSDK?undefined:{createClient:()=>client},addEventListener:events.addEventListener.bind(events),dispatchEvent:events.dispatchEvent.bind(events)};
  const document={addEventListener(){},hidden:false};
  vm.runInNewContext(authSource,{window,document,Event,AbortController,setTimeout,clearTimeout});
@@ -43,3 +44,5 @@ test('Refreshing the same token still revokes access when server validation fail
 });
 test('Explicit sign-in check survives the concurrent Auth event check (member is not signed out)',async()=>{const x=setup(null);await settle();x.setUser('one');x.signal('SIGNED_IN','one');assert.equal(await x.window.PortalAuth.verify(),true);assert.equal(x.window.PortalAuth.isMember(),true);});
 test('Explicit sign-in check still rejects a non-member during the Auth event check',async()=>{const x=setup(null);await settle();x.setUser('outsider');x.signal('SIGNED_IN','outsider');assert.equal(await x.window.PortalAuth.verify(),false);assert.equal(x.window.PortalAuth.status(),'ready');});
+
+test('A roster member without a report section (lecturer) is accepted through the server check',async()=>{const x=setup(null,{roster:['lecturer']});await settle();x.setUser('lecturer');x.signal('SIGNED_IN','lecturer');assert.equal(await x.window.PortalAuth.verify(),true);});
