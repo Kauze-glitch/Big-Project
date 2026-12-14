@@ -21,7 +21,13 @@
           if (error || !data?.user) return {allowed:false,userId:null};
           const result = await db.from('sections').select('owner_id').in('slug', ['phan1', 'phan2', 'phan3']).eq('owner_id', data.user.id).abortSignal(controller.signal);
           if (result.error) throw result.error;
-          const allowed = !!result.data?.some(row => row.owner_id === data.user.id);
+          let allowed = !!result.data?.some(row => row.owner_id === data.user.id);
+          // Roster members without a report section (lecturer, viewer): ask the server.
+          if (!allowed) {
+            const roster = await db.rpc('cd_is_member');
+            if (roster.error) throw roster.error;
+            allowed = roster.data === true;
+          }
           // PCN 3.1: an account with a verified TOTP factor needs the second step first.
           let mfa = false;
           if (allowed && db.auth.mfa) { const level = await db.auth.mfa.getAuthenticatorAssuranceLevel(); mfa = level.data?.nextLevel === 'aal2' && level.data?.currentLevel !== 'aal2'; }
