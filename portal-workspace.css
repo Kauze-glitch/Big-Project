@@ -111,3 +111,4 @@ dialog{overscroll-behavior:contain}.field,summary{scroll-margin-block:20px}
 .mfa-steps{padding-left:1.25rem;line-height:1.6}
 .mfa-secret{word-break:break-all;font-size:.95em}
 .mfa-qr{display:block;background:#fff;border:1px solid var(--line,#d8dee8);border-radius:8px;padding:6px;margin:.5rem 0 1rem}
+#sync-status > p{margin:14px 24px}
